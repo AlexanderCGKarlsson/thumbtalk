@@ -206,19 +206,24 @@ local function showLocalReview(payload, editBox)
     pendingReview = {ready=true}
     -- Escape WoW markup. The full destination is shown so whisper/channel
     -- review cannot be mistaken for Say. No transcript is broadcast here.
+    -- ASCII only: some chat fonts (e.g. ruRU) have no "·" glyph.
     local line = "|cff70e2caThumbTalk:|r " .. payload:gsub("|", "||")
-        .. " |cffaaaaaa(Talk to accept · Menu to discard)|r"
+        .. " |cffaaaaaa(Talk to accept, Menu to discard)|r"
     -- The slash dispatcher supplies its editor. Read its owning chat frame;
     -- never focus, show or modify the editor. DEFAULT_CHAT_FRAME can be a
     -- hidden tab, so prefer the chat window where this command was entered.
-    local frame = (editBox and editBox.chatFrame) or SELECTED_CHAT_FRAME
-        or DEFAULT_CHAT_FRAME or ChatFrame1
-    if frame and frame.AddMessage then
-        frame:AddMessage(line)
-        reviewLines = {{frame=frame, text=line}}
-    else
-        print(line)
+    -- A frame that refuses AddMessage falls through to the next, then print().
+    local candidates = {editBox and editBox.chatFrame, SELECTED_CHAT_FRAME,
+        DEFAULT_CHAT_FRAME, ChatFrame1}
+    reviewLines = {}
+    for index = 1, 4 do
+        local frame = candidates[index]
+        if frame and frame.AddMessage and pcall(frame.AddMessage, frame, line) then
+            reviewLines = {{frame=frame, text=line}}
+            break
+        end
     end
+    if #reviewLines == 0 then print(line) end
     reviewStatus = "Local review shown; nothing sent."
     if editBox then snapshotAfterInput("review complete", editBox) end
 end
@@ -251,7 +256,10 @@ local inbox = CreateFrame("EditBox", "ThumbTalkReviewInbox", UIParent)
 inbox:SetAutoFocus(false)
 inbox:SetMultiLine(false)
 inbox:SetSize(400, 32)
-inbox:SetPoint("BOTTOMLEFT", DEFAULT_CHAT_FRAME or UIParent, "TOPLEFT", 0, 6)
+-- Anchor to UIParent only. On Forever/12.1+ clients chat frames can carry
+-- secret/forbidden aspects; anchoring to one makes SetPoint error at load
+-- (which aborted the rest of this file) or blocks SetFocus on the inbox.
+inbox:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 260)
 inbox:SetFrameStrata("TOOLTIP")
 inbox:SetFontObject(ChatFontNormal or GameFontNormal)
 inbox:SetMaxLetters(600)

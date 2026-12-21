@@ -104,6 +104,13 @@ assert(#activeLines==2 and #lines==1)
 key("F10")
 assert(#activeLines==1)
 SELECTED_CHAT_FRAME=nil
+-- A chat frame that refuses AddMessage falls through to the default frame.
+SELECTED_CHAT_FRAME=setmetatable({AddMessage=function() error("forbidden frame") end},{})
+stage("/s fallback frame")
+assert(#lines==2 and lines[2]:find("fallback frame",1,true), "No fallback after AddMessage failure")
+key("F10")
+assert(#lines==1)
+SELECTED_CHAT_FRAME=nil
 -- Diagnostic listener only reports; no editor access even on blocked actions.
 local diagnostics=frames[7]
 diagnostics.scripts.OnEvent(diagnostics,"ADDON_ACTION_BLOCKED","ThumbTalk","DangerousFunction")
