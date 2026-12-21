@@ -1,4 +1,4 @@
 """App version shared by the CLI, update checker and build validation."""
 
-VERSION = "0.8.6"
-TEST_BUILD = "7"
+VERSION = "0.8.7"
+TEST_BUILD = "8"

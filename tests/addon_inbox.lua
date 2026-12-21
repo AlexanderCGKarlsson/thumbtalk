@@ -21,8 +21,10 @@ DEFAULT_CHAT_FRAME=ChatFrame1
 print=function(text) table.insert(output,text) end
 CreateFrame = function(kind, name)
     local frame={kind=kind,name=name,scripts={},text="",shown=true}
-    for _,method in ipairs({"SetFrameStrata","EnableKeyboard","SetPropagateKeyboardInput","RegisterEvent","SetAutoFocus","SetMultiLine","SetSize","SetPoint","SetFontObject","SetMaxLetters","EnableMouse","SetAlpha"}) do frame[method]=function() end end
+    for _,method in ipairs({"SetFrameStrata","EnableKeyboard","SetPropagateKeyboardInput","RegisterEvent","SetAutoFocus","SetMultiLine","SetSize","SetFontObject","SetMaxLetters","EnableMouse","SetAlpha"}) do frame[method]=function() end end
     function frame:SetScript(name,fn) self.scripts[name]=fn end
+    -- Forever/12.1: anchoring to a chat frame can error or inherit forbidden aspects.
+    function frame:SetPoint(_, relative) assert(relative ~= ChatFrame1, "Anchored to a chat frame") end
     function frame:Show() self.shown=true end
     function frame:Hide() self.shown=false end
     function frame:SetFocus() assert(not focus or focus==self);focus=self end
